@@ -1,0 +1,48 @@
+import { about, cashExample, discountInputs, discounts, marginExample, tasks } from './content.mjs';
+import { calculateDiscount, methods, validateLead } from './model.mjs';
+import { calculateDiscount, discountFields, methods, readDiscountFields, validateLead } from './model.mjs';
+
+const byId = id => document.getElementById(id);
+const number = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 });
+const count = value => number.format(value);
+const rub = value => `${count(value).replace('-', '−')} ₽`;
+const items = value => `${count(value)} шт.`;
+const signedRub = value => `${value > 0 ? '+' : ''}${rub(value)}`;
+const taskFromUrl = () => {
+  const key = new URL(location.href).searchParams.get('task');
+  return Object.hasOwn(tasks, key) ? key : 'discount';
+};
+
+const taskButtons = new Map();
+const example = byId('example');
+const form = byId('lead-form');
+const method = byId('method');
+const contact = byId('contact');
+const formStatus = byId('form-status');
+const copyStatus = byId('copy-status');
+let task = taskFromUrl();
+let discount = 0;
+let discountValues;
+let discountEdited = false;
+let submissionId;
+let sending = false;
+let settings;
+let copyAttempt = 0;
+
+function track(event, key = task, percent) {
+  fetch('/api/events', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ event, task: key, discount: percent }),
+    keepalive: true,
+  }).catch(() => {});
+}
+
+function row(label, value, className = '') {
+  const element = document.createElement('div');
+  const name = document.createElement('dt');
+  const data = document.createElement('dd');
+  name.textContent = label;
+  data.textContent = value;
+  element.className = className;
+  element.append(name, data);
